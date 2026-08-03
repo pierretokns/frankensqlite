@@ -20317,7 +20317,14 @@ impl Connection {
         let fk_check_row_values: Option<Vec<SqliteValue>> =
             direct_insert_requires_fk_check.then(|| mem_row_values.to_vec());
 
-        let can_defer_page_run = self.pager.is_memory()
+        // The page-run builder is safe for file-backed databases as well: it
+        // only admits monotonic explicit-rowid inserts and falls back to the
+        // ordinary cursor path for overflow, non-empty-root, duplicate-rowid,
+        // FK, REPLACE, and other shapes it cannot prove safe. Keep the
+        // capability behind a feature until callers have opted into the
+        // file-backed bulk-loader contract.
+        let can_defer_page_run = (self.pager.is_memory()
+            || cfg!(feature = "file-backed-bulk-load"))
             && self.in_transaction.get()
             && explicit_rowid.is_some()
             && (!track_memdb_delta || defer_lazy_memdb_materialization)
@@ -183503,6 +183510,56 @@ mod pager_routing_tests {
             .expect("committed row should remain visible");
         assert_eq!(row.values()[0], SqliteValue::Text("name_64".into()));
         assert_eq!(row.values()[1], SqliteValue::Integer(448));
+    }
+
+    #[cfg(feature = "file-backed-bulk-load")]
+    #[test]
+    fn test_prepared_direct_insert_file_backed_page_run_round_trips() {
+        let dir = tempfile::tempdir().unwrap();
+        let db_path = dir.path().join("file_backed_page_run.db");
+        let db_str = db_path.to_str().unwrap();
+
+        {
+            let conn = Connection::open(db_str).unwrap();
+            conn.execute("CREATE TABLE t(id INTEGER PRIMARY KEY, note TEXT);")
+                .unwrap();
+            let stmt = conn.prepare("INSERT INTO t VALUES (?1, ?2);").unwrap();
+            let note = SqliteValue::Text(
+                "file-backed bulk payload "
+                    .repeat(PREPARED_DIRECT_INSERT_PAGE_RUN_MIN_RECORD_BYTES / 16 + 8)
+                    .into(),
+            );
+
+            conn.execute("BEGIN;").unwrap();
+            for rowid in 1_i64..=64_i64 {
+                conn.execute_prepared_with_params(
+                    &stmt,
+                    &[SqliteValue::Integer(rowid), note.clone()],
+                )
+                .unwrap();
+            }
+            assert!(
+                conn.pending_direct_insert_page_run.borrow().is_some(),
+                "file-backed monotonic inserts should be admitted to the page-run loader"
+            );
+
+            let row = conn.query_row("SELECT count(*), max(id) FROM t;").unwrap();
+            assert_eq!(row.values()[0], SqliteValue::Integer(64));
+            assert_eq!(row.values()[1], SqliteValue::Integer(64));
+            assert!(conn.pending_direct_insert_page_run.borrow().is_none());
+            conn.execute("COMMIT;").unwrap();
+            conn.close_without_checkpoint().unwrap();
+        }
+
+        let sqlite = rusqlite::Connection::open(db_str).unwrap();
+        let integrity_check: String = sqlite
+            .query_row("PRAGMA integrity_check;", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(integrity_check, "ok");
+        let count: i64 = sqlite
+            .query_row("SELECT count(*) FROM t;", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(count, 64);
     }
 
     #[test]
