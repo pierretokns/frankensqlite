@@ -40,6 +40,7 @@ wasm-tracing-max-level-warn = ["tracing/release_max_level_warn"]
 extensions = ["ext-json", "ext-fts5", "ext-icu", "ext-misc", "ext-rtree"]
 ext-json = ["dep:fsqlite-ext-json", "fsqlite-func/ext-json"]
 ext-fts5 = ["dep:fsqlite-ext-fts5", "fsqlite-func/ext-fts5"]
+file-backed-bulk-load = []
 ext-icu = ["dep:fsqlite-ext-icu", "fsqlite-func/ext-icu"]
 ext-misc = ["dep:fsqlite-ext-misc"]
 ext-rtree = [
