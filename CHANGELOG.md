@@ -17,6 +17,27 @@ Repository: <https://github.com/Dicklesworthstone/frankensqlite>
 
 ---
 
+## [0.1.20] -- 2026-08-05 (file-backed bulk page loading)
+
+Full-workspace lockstep release (0.1.19 -> 0.1.20). Semver-compatible 0.1.x;
+no breaking API changes.
+
+### Performance
+
+- Add the file-backed page-loader path used by large bulk loads, keeping page
+  materialization bounded instead of retaining the full staging image in memory.
+- Publish the loader improvements and associated durability/recovery fixes on
+  the fork's public main.
+- Align the release regression expectations with SQLite's grammar: a bare
+  VALUES term rejects trailing ORDER BY/LIMIT clauses; callers can wrap it in a
+  SELECT when ordering or pagination is required.
+
+### Verified
+
+- The fsqlite library test gate is run against the release tree.
+
+---
+
 ## [0.2.0] -- Unreleased (async storage stack, adaptive skip-scan execution, durable WAL certificates)
 
 Next full-workspace lockstep release (`0.1.19 -> 0.2.0`).

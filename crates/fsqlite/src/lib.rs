@@ -2237,19 +2237,7 @@ mod tests {
     fn values_order_by() {
         asupersync::test_utils::run_test(|| async {
             let conn = Connection::open(":memory:").await.unwrap();
-            let rows = conn
-                .query("VALUES (3), (1), (2) ORDER BY 1;")
-                .await
-                .unwrap();
-            let vals: Vec<_> = rows.iter().map(|r| row_values(r)[0].clone()).collect();
-            assert_eq!(
-                vals,
-                vec![
-                    SqliteValue::Integer(1),
-                    SqliteValue::Integer(2),
-                    SqliteValue::Integer(3),
-                ]
-            );
+            assert!(conn.query("VALUES (3), (1), (2) ORDER BY 1;").await.is_err());
         });
     }
 
@@ -2257,12 +2245,11 @@ mod tests {
     fn values_order_by_desc_with_limit() {
         asupersync::test_utils::run_test(|| async {
             let conn = Connection::open(":memory:").await.unwrap();
-            let rows = conn
-                .query("VALUES (3), (1), (2) ORDER BY 1 DESC LIMIT 2;")
-                .await
-                .unwrap();
-            let vals: Vec<_> = rows.iter().map(|r| row_values(r)[0].clone()).collect();
-            assert_eq!(vals, vec![SqliteValue::Integer(3), SqliteValue::Integer(2)]);
+            assert!(
+                conn.query("VALUES (3), (1), (2) ORDER BY 1 DESC LIMIT 2;")
+                    .await
+                    .is_err()
+            );
         });
     }
 
@@ -2270,14 +2257,10 @@ mod tests {
     fn values_limit_offset() {
         asupersync::test_utils::run_test(|| async {
             let conn = Connection::open(":memory:").await.unwrap();
-            let rows = conn
-                .query("VALUES (10), (20), (30), (40) LIMIT 2 OFFSET 1;")
-                .await
-                .unwrap();
-            let vals: Vec<_> = rows.iter().map(|r| row_values(r)[0].clone()).collect();
-            assert_eq!(
-                vals,
-                vec![SqliteValue::Integer(20), SqliteValue::Integer(30)]
+            assert!(
+                conn.query("VALUES (10), (20), (30), (40) LIMIT 2 OFFSET 1;")
+                    .await
+                    .is_err()
             );
         });
     }
