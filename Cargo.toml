@@ -115,7 +115,7 @@ unnecessary_literal_bound = { level = "allow", priority = 1 }
 
 [workspace.dependencies]
 # Internal crates
-fsqlite-types = { version = "0.1.19", path = "crates/fsqlite-types", default-features = false }
+fsqlite-types = { version = "0.1.20", path = "crates/fsqlite-types", default-features = false }
 fsqlite-error = { version = "0.1.19", path = "crates/fsqlite-error" }
 fsqlite-vfs = { version = "0.1.19", path = "crates/fsqlite-vfs" }
 fsqlite-pager = { version = "0.1.19", path = "crates/fsqlite-pager" }
